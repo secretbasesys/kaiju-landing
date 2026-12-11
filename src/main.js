@@ -106,7 +106,10 @@
     if (g.boss) list.push({ y: g.boss.y + g.boss.r * 0.5, o: g.boss, t: 'B' });
     list.sort((a, b) => a.y - b.y);
     for (const it of list) {
-      if (it.t === 'b') { K.Art.drawBuilding(ctx, it.o, g.zone, time); if (K.KINDS[it.o.kind].special) K.Art.drawGimmick(ctx, it.o, g.zone); }
+      if (it.t === 'b') {
+        if (it.o.kind === 'landmark') K.Art.drawLandmark(ctx, it.o, g.zone, time);
+        else { K.Art.drawBuilding(ctx, it.o, g.zone, time); if (['gas','chem','power','food'].indexOf(it.o.kind) >= 0) K.Art.drawGimmick(ctx, it.o, g.zone); }
+      }
       else if (it.t === 'p') K.Art.drawProp(ctx, it.o, g.zone);
       else if (it.t === 'e') K.Art.enemySprite(ctx, it.o, time);
       else if (it.t === 'B') K.Art.enemySprite(ctx, it.o, time);

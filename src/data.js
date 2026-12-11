@@ -1,7 +1,7 @@
 /* KAIJU LANDING — data tables */
 (function () {
   const K = (window.K = window.K || {});
-  K.VERSION = '1.0.0';
+  K.VERSION = '1.1.0';
   K.TITLE = '괴수 상륙';
   K.SLUG = 'kaiju-landing';
 
@@ -72,6 +72,7 @@
     chem: { tier: 2, hp: 78, w: [17, 17], d: [14, 14], h: [9, 9], dna: 70, label: '화학 탱크', special: 'boom', weight: 0 },
     power: { tier: 3, hp: 190, w: [30, 30], d: [24, 24], h: [16, 16], dna: 190, label: '발전소', special: 'blackout', weight: 0 },
     food: { tier: 1, hp: 42, w: [11, 11], d: [8, 8], h: [5, 5], dna: 40, label: '고기 트럭', special: 'heal', weight: 0 },
+    landmark: { tier: 3, hp: 150, w: [9, 11], d: [9, 11], h: [26, 34], dna: 140, label: '랜드마크', weight: 5 },
   };
 
   K.PROPS = {
@@ -94,32 +95,32 @@
   /* ── 보스 6종 ───────────────────────────────────────────── */
   K.BOSSES = {
     ship: {
-      name: '해안 경비 함정', en: 'HARBOR WARDEN', sprite: 'boss_ship', hp: 3400, speed: 7, r: 11,
+      name: '해안 경비 함정', en: 'HARBOR WARDEN', sprite: 'boss_ship', hp: 3200, speed: 7, r: 11,
       scale: 1.25, atk: ['volley', 'torpedo'], color: '#6b7684', label: '해안 경비 함정',
       desc: '주포 일제 사격과 어뢰 예고선. 넓게 깔린 포격 원을 피해 파고들어라.',
     },
     dozer: {
-      name: '중장갑 불도저 메카', en: 'BULLDOZER MECH', sprite: 'boss_dozer', hp: 4500, speed: 12, r: 9,
+      name: '중장갑 불도저 메카', en: 'BULLDOZER MECH', sprite: 'boss_dozer', hp: 3800, speed: 12, r: 9,
       scale: 1.05, atk: ['charge', 'shock'], color: '#d9a41f', label: '불도저 메카',
       desc: '직선 돌진 예고선 뒤에 몸통을 내리찍는다. 돌진 뒤가 비었다.',
     },
     flametank: {
-      name: '화염 전차 대대', en: 'PYRE BATTALION', sprite: 'boss_flametank', hp: 5600, speed: 9, r: 10,
+      name: '화염 전차 대대', en: 'PYRE BATTALION', sprite: 'boss_flametank', hp: 4400, speed: 9, r: 10,
       scale: 1.1, atk: ['flame', 'napalm'], color: '#d2571f', label: '화염 전차',
       desc: '부채꼴 화염과 불타는 땅. 옆으로 돌면 등 뒤가 빈다.',
     },
     jet: {
-      name: '요격 비행 전대', en: 'INTERCEPTOR WING', sprite: 'boss_jet', hp: 6600, speed: 26, r: 12,
+      name: '요격 비행 전대', en: 'INTERCEPTOR WING', sprite: 'boss_jet', hp: 4900, speed: 26, r: 12,
       scale: 1.15, atk: ['strafe', 'missiles'], color: '#3f74d0', label: '요격기',
       desc: '직선 폭격 예고선과 유도 미사일. 폭격 뒤 착륙 순간이 기회다.',
     },
     aegis: {
-      name: '이지스 로봇', en: 'AEGIS COLOSSUS', sprite: 'boss_aegis', hp: 8300, speed: 10, r: 10,
+      name: '이지스 로봇', en: 'AEGIS COLOSSUS', sprite: 'boss_aegis', hp: 5500, speed: 10, r: 10,
       scale: 1.0, atk: ['sweep', 'barrage'], color: '#3a5f86', label: '이지스 로봇',
       desc: '방패를 든 채 회전 레이저를 쓴다. 방패 앞에서는 피해가 반이다.',
     },
     omega: {
-      name: '최종 병기 오메가', en: 'OMEGA FORTRESS', sprite: 'boss_omega', hp: 10200, speed: 9, r: 13,
+      name: '최종 병기 오메가', en: 'OMEGA FORTRESS', sprite: 'boss_omega', hp: 6200, speed: 9, r: 13,
       scale: 1.25, atk: ['sweep', 'meteor', 'barrage'], color: '#c9a227', label: '최종 병기',
       desc: '회전 레이저·용암 유성·미사일 세례. 코어가 열린 순간에만 크게 아파한다.',
     },
@@ -129,42 +130,42 @@
   K.ZONES = [
     {
       id: 'harbor', name: '해안 항구 마을', en: 'HARBOR TOWN', boss: 'ship', target: 62, startTier: 1, seed: 4101,
-      cells: 10, houseMix: 0.72, shops: 0.22, towers: 0, specials: ['gas', 'food', 'food'],
+      cells: 10, houseMix: 0.72, shops: 0.22, towers: 0, specials: ['gas', 'food', 'food'], landmark: 'crane',
       pal: { ground: '#cdc6a7', pave: '#ded5b6', road: '#94999f', curb: '#bdb797', trim: '#6d6450',
         fac: ['#e9e2cf', '#d7cdb2', '#c8d6d9', '#e6c9a8', '#bfd3c8', '#dcd0c0'], amb: 'rgba(255,209,140,0.10)' },
       desc: '낮은 집과 부두 창고가 늘어선 바닷가. 방위군이 가장 늦게 온다.',
     },
     {
       id: 'neon', name: '네온 상업 지구', en: 'NEON STRIP', boss: 'dozer', target: 64, startTier: 1, seed: 4202,
-      cells: 10, houseMix: 0.30, shops: 0.58, towers: 0.06, specials: ['gas', 'gas', 'food'],
+      cells: 10, houseMix: 0.30, shops: 0.58, towers: 0.06, specials: ['gas', 'gas', 'food'], landmark: 'billboard',
       pal: { ground: '#2b2742', pave: '#3a3559', road: '#232136', curb: '#4a4470', trim: '#a06bff',
         fac: ['#4c3c6e', '#5b3560', '#2f4a63', '#6b4a3a', '#3c5e52', '#553f74'], amb: 'rgba(90,40,160,0.16)', neon: true },
       desc: '간판이 깜빡이는 밤의 상가 거리. 상가가 빽빽해 파괴가 잘 터진다.',
     },
     {
       id: 'plant', name: '공업 플랜트 지대', en: 'PLANT BELT', boss: 'flametank', target: 64, startTier: 2, seed: 4303,
-      cells: 10, houseMix: 0.26, shops: 0.40, towers: 0.10, specials: ['chem', 'chem', 'power', 'gas'],
+      cells: 10, houseMix: 0.26, shops: 0.40, towers: 0.10, specials: ['chem', 'chem', 'power', 'gas'], landmark: 'stack',
       pal: { ground: '#5c4b3c', pave: '#6a5645', road: '#3c332c', curb: '#7d6a52', trim: '#e08a3c',
         fac: ['#8a6a4a', '#6e5a44', '#9a7b52', '#5d5246', '#a86b3c', '#7c6550'], amb: 'rgba(255,140,60,0.12)' },
       desc: '화학 탱크와 발전소가 널린 해 질 녘 공업 지대. 연쇄 폭발의 낙원.',
     },
     {
       id: 'capital', name: '수도 마천루', en: 'CAPITAL SPIRES', boss: 'jet', target: 66, startTier: 2, seed: 4404,
-      cells: 11, houseMix: 0.18, shops: 0.42, towers: 0.28, specials: ['power', 'gas', 'food'],
+      cells: 11, houseMix: 0.18, shops: 0.42, towers: 0.28, specials: ['power', 'gas', 'food'], landmark: 'billboard',
       pal: { ground: '#c8d2da', pave: '#dbe3e9', road: '#8d98a4', curb: '#aab6c0', trim: '#5f6d7c',
         fac: ['#dfe6ec', '#c2ccd6', '#e8dfd0', '#b7cbd8', '#d5cdd9', '#cfd8dd'], amb: 'rgba(160,200,255,0.08)' },
       desc: '유리 마천루가 늘어선 수도. Tier 4가 되기 전엔 손도 못 댄다.',
     },
     {
       id: 'fortress', name: '군사 요새 섬', en: 'FORTRESS ISLE', boss: 'aegis', target: 66, startTier: 3, seed: 4505,
-      cells: 10, houseMix: 0.24, shops: 0.36, towers: 0.14, specials: ['power', 'chem', 'gas'],
+      cells: 10, houseMix: 0.24, shops: 0.36, towers: 0.14, specials: ['power', 'chem', 'gas'], landmark: 'radar',
       pal: { ground: '#77806f', pave: '#868f7c', road: '#4f574b', curb: '#95a08a', trim: '#3f4a3c',
         fac: ['#8b9482', '#6f7a68', '#9aa190', '#5f6a5c', '#7f8a86', '#79846f'], amb: 'rgba(120,140,110,0.14)' },
       desc: '포탑과 레이더가 밀집한 요새. 레이저 포탑이 사방에서 조준한다.',
     },
     {
       id: 'megacity', name: '메가시티 코어', en: 'MEGACITY CORE', boss: 'omega', target: 68, startTier: 3, seed: 4606,
-      cells: 11, houseMix: 0.16, shops: 0.36, towers: 0.30, specials: ['power', 'chem', 'gas', 'food'],
+      cells: 11, houseMix: 0.16, shops: 0.36, towers: 0.30, specials: ['power', 'chem', 'gas', 'food'], landmark: 'radar',
       pal: { ground: '#232038', pave: '#2f2b4a', road: '#1a1830', curb: '#3d3760', trim: '#ff4f8b',
         fac: ['#3a3358', '#4a2f52', '#24405a', '#5a3a3e', '#2c4a46', '#443a66'], amb: 'rgba(60,20,90,0.20)', neon: true },
       desc: '최종 병기 오메가가 기다리는 심야의 거대 도시.',

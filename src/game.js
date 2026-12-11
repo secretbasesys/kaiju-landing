@@ -80,6 +80,14 @@
       o.i = o.id;
     };
 
+    const landBlocks = new Map();
+    if (zone.landmark) {
+      for (let k = 0; k < 3; k++) {
+        let idx = Math.floor(rng() * N * N), guard = 0;
+        while (landBlocks.has(idx) && guard++ < 80) idx = Math.floor(rng() * N * N);
+        landBlocks.set(idx, zone.landmark);
+      }
+    }
     const specialBlocks = new Map();
     (zone.specials || []).forEach((sp) => {
       let idx = Math.floor(rng() * N * N), guard = 0;
@@ -94,6 +102,17 @@
         const x1 = (i + 1) * cell - road / 2, y1 = (j + 1) * cell - road / 2;
         const park = rng() < 0.09;
         world.blocks.push({ x0, y0, x1, y1, park });
+        if (landBlocks.has(idx)) {
+          const kd = K.KINDS.landmark;
+          const w = kd.w[0] + (kd.w[1] - kd.w[0]) * rng(), d = kd.d[0] + (kd.d[1] - kd.d[0]) * rng();
+          put({ kind: 'landmark', x: (x0 + x1) / 2, y: (y0 + y1) / 2, w, d, h: kd.h[0] + (kd.h[1] - kd.h[0]) * rng(),
+            face: zone.pal.fac[Math.floor(rng() * zone.pal.fac.length)], rot: 0, lit: 1, neonWin: zone.pal.neon, mark: landBlocks.get(idx) });
+          for (let k2 = 0; k2 < 3; k2++) {
+            const a = rng() * 6.28;
+            put({ pkind: rng() < 0.5 ? 'car' : 'tree', x: (x0 + x1) / 2 + Math.cos(a) * (w / 2 + 7), y: (y0 + y1) / 2 + Math.sin(a) * (d / 2 + 7), rot: a, c1: pickCar(rng) });
+          }
+          continue;
+        }
         if (specialBlocks.has(idx)) {
           const kind = specialBlocks.get(idx) || 'gas';
           const kd = K.KINDS[kind];
@@ -237,7 +256,7 @@
       boss: null, bossDead: false, bossKilledCount: 0, targetPct: zone.target,
       spawnT: 9.0, escT: 0, flash: 0, hurtFx: 0, banner: null, time: 0,
       counters: { b: 0, cars: 0, breath: 0, stomp: 0, gas: 0, kills: 0, dmgTaken: 0 },
-      result: null, lastSave: 0, messageT: 0, message: '',
+      result: null, lastSave: 0, messageT: 0, message: '', combo: 0, comboT: 0, bossWarned: false,
     });
     g.pl.hp = g.pl.maxHp = Math.round(kaiju.hp * (mods.weak ? 0.75 : 1));
     G.recalc(pl);
@@ -346,9 +365,11 @@
     if (!b || b.dead || b.dying) return;
     b.dying = 1.1; b.hp = 0; b.colT = 0;
     const kd = K.KINDS[b.kind] || K.KINDS.house;
-    const val = b.dna * (1 + K.mutLv('greed') * 0.10) * (K.G.mods && K.G.mods.dna2 ? 2 : 1);
+    const comboBoost = 1 + Math.min(0.30, K.G.combo * 0.02);
+    const val = b.dna * (1 + K.mutLv('greed') * 0.10) * (K.G.mods && K.G.mods.dna2 ? 2 : 1) * comboBoost;
     K.G.world.destroyedW += kd.weight; K.G.world.destroyedN++;
     K.G.counters.b++;
+    if (!chain) { K.G.combo++; K.G.comboT = 1.9; }
     if (src === 'breath') K.G.counters.breath++;
     if (src === 'stomp') K.G.counters.stomp++;
     G.dropDna(b.x, b.y, val);
@@ -589,6 +610,11 @@
     const g = K.G;
     if (g.boss || g.bossDead) return;
     const pct = G.pct();
+    if (!g.bossWarned && pct >= g.targetPct - 6 && pct < g.targetPct) {
+      g.bossWarned = true;
+      K.Audio.sfx('alarm');
+      if (K.UI) K.UI.banner('방위군 경보', '대응 부대가 접근하고 있다 — 파괴율 ' + Math.round(g.targetPct) + '%에서 보스 출격');
+    }
     if (pct >= g.targetPct) G.spawnBoss();
   };
 
@@ -611,7 +637,7 @@
       const cy = clamp(pl.y + Math.sin(a) * d, 40, g.world.size - 40);
       if (!G.query(cx, cy, 14).some((o) => K.KINDS[o.kind])) { bx = cx; by = cy; break; }
     }
-    const hpMul = (1 + g.zoneIdx * 0.16) * (g.mode === 'endless' ? 1 + g.bossKilledCount * 0.55 : 1) * (g.mods.boss ? 1 : 1);
+    const hpMul = (1 + g.zoneIdx * 0.045) * (g.mode === 'endless' ? 1 + g.bossKilledCount * 0.55 : 1);
     g.boss = {
       boss: true, type: g.zone.boss, def, x: bx, y: by, r: K.TIERS[g.pl.tier - 1].radius * (1.45 + g.zoneIdx * 0.05),
       hp: def ? def.hp * hpMul : 900, maxHp: 0, state: 'intro', t: 2.2, cd: 3.0, phase: 1,
@@ -876,6 +902,8 @@
     const step = G.dnaStep(pl.tier);
     if (pl.tier < 4 && pl.dna >= step) { pl.dna -= step; G.tierUp(); }
     else if (pl.tier >= 4) pl.dna = Math.min(pl.dna, step);
+    // combo decay
+    if (g.comboT > 0) { g.comboT -= dt; if (g.comboT <= 0) g.combo = 0; }
     // breath charge
     pl.breath = Math.min(100, pl.breath + dt * (1.7 + K.mutLv('reactor') * 0.25));
     // slow regen out of combat

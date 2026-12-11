@@ -148,9 +148,11 @@
       if (d.kind === 'rubble') {
         const wq = (d.w || d.r * 2) * p, dq = (d.d || d.r * 2) * p;
         // foundation slab
-        g.fillStyle = 'rgba(150,142,124,0.42)';
+        g.fillStyle = shade(pal.pave, -26);
+        g.globalAlpha = 0.55;
         g.fillRect(x - wq / 2, y - dq / 2, wq, dq);
-        g.strokeStyle = 'rgba(60,54,46,0.35)';
+        g.globalAlpha = 1;
+        g.strokeStyle = 'rgba(60,54,46,0.22)';
         g.lineWidth = Math.max(1, p * 0.3);
         g.strokeRect(x - wq / 2, y - dq / 2, wq, dq);
         // low broken wall stubs on two edges
@@ -354,6 +356,105 @@
       g.fillStyle = 'rgba(255,230,120,' + (0.25 + pulse * 0.3) + ')';
       g.beginPath(); g.arc(sx, sy - hpx2 * 0.55, wpx * 0.16, 0, 7); g.fill();
     }
+  };
+
+  /* ── zone landmarks ─────────────────────────────────── */
+  Art.drawLandmark = function (g, b, zone, time) {
+    if (b.dead) return;
+    const c = Art.cam, p = c.ppm;
+    const sx = Art.sx(b.x), sy = Art.sy(b.y + b.d / 2);
+    if (sx < -120 || sx > c.W + 120 || sy < -260 || sy > c.H + 160) return;
+    const H = b.h * p * 1.05;
+    const w = b.w * p;
+    const col = b.col || 0;
+    if (col > 0.9) return;
+    const h = H * (1 - col * 0.8);
+    g.save();
+    g.fillStyle = 'rgba(0,0,0,0.25)';
+    g.beginPath(); g.ellipse(sx + p * 1.2, sy, w * 0.6, w * 0.24, 0, 0, 7); g.fill();
+    const ink = 'rgba(18,14,22,0.85)';
+    const mark = b.mark || 'crane';
+    if (mark === 'crane') {
+      const tw = Math.max(2, w * 0.10);
+      g.strokeStyle = '#e0a92c'; g.lineWidth = Math.max(1.5, tw);
+      g.beginPath(); g.moveTo(sx - tw, sy); g.lineTo(sx - tw * 0.5, sy - h); g.stroke();
+      g.beginPath(); g.moveTo(sx + tw, sy); g.lineTo(sx + tw * 0.5, sy - h); g.stroke();
+      g.lineWidth = Math.max(1, tw * 0.5);
+      for (let i = 0; i < 6; i++) {
+        const y1 = sy - h * (i / 6), y2 = sy - h * ((i + 1) / 6);
+        g.beginPath(); g.moveTo(sx - tw, y1); g.lineTo(sx + tw, y2); g.stroke();
+      }
+      g.strokeStyle = ink; g.lineWidth = Math.max(1, tw * 0.4);
+      g.strokeRect(sx - tw * 1.4, sy - h - tw, tw * 2.8, tw * 2);
+      g.strokeStyle = '#e0a92c'; g.lineWidth = Math.max(1.5, tw * 0.8);
+      g.beginPath(); g.moveTo(sx, sy - h); g.lineTo(sx + w * 0.95, sy - h * 0.98); g.stroke();
+      g.beginPath(); g.moveTo(sx, sy - h); g.lineTo(sx - w * 0.35, sy - h * 0.99); g.stroke();
+      g.strokeStyle = ink; g.lineWidth = Math.max(1, tw * 0.35);
+      g.beginPath(); g.moveTo(sx + w * 0.7, sy - h * 0.98); g.lineTo(sx + w * 0.7, sy - h * 0.55); g.stroke();
+      g.fillStyle = '#cf3a2b';
+      g.fillRect(sx + w * 0.7 - tw, sy - h * 0.55, tw * 2, tw * 2.4);
+      g.fillStyle = '#f5c542';
+      g.fillRect(sx - w * 0.42, sy - h * 0.2, w * 0.28, w * 0.2);
+      g.fillStyle = 'rgba(18,14,22,0.5)';
+      g.fillRect(sx - w * 0.42, sy - h * 0.2, w * 0.28, Math.max(1, p * 0.6));
+    } else if (mark === 'billboard') {
+      const bw = w * 1.15, bh = Math.min(h * 0.55, w * 0.8);
+      g.strokeStyle = ink; g.lineWidth = Math.max(2, p * 0.5);
+      g.beginPath(); g.moveTo(sx - bw * 0.3, sy); g.lineTo(sx - bw * 0.3, sy - h * 0.55); g.stroke();
+      g.beginPath(); g.moveTo(sx + bw * 0.3, sy); g.lineTo(sx + bw * 0.3, sy - h * 0.55); g.stroke();
+      g.fillStyle = '#1b1428';
+      g.fillRect(sx - bw / 2, sy - h * 0.55 - bh, bw, bh);
+      const pulse = 0.55 + 0.45 * Math.sin(time * 2.2 + b.id);
+      g.strokeStyle = 'rgba(255,90,170,' + (0.5 + pulse * 0.5) + ')';
+      g.lineWidth = Math.max(1.5, p * 0.6);
+      g.strokeRect(sx - bw / 2, sy - h * 0.55 - bh, bw, bh);
+      g.fillStyle = 'rgba(90,240,220,' + (0.25 + pulse * 0.35) + ')';
+      g.fillRect(sx - bw * 0.3, sy - h * 0.55 - bh * 0.68, bw * 0.6, bh * 0.2);
+      g.fillStyle = 'rgba(255,220,120,' + (0.2 + pulse * 0.3) + ')';
+      g.fillRect(sx - bw * 0.36, sy - h * 0.55 - bh * 0.34, bw * 0.72, bh * 0.12);
+    } else if (mark === 'stack') {
+      const sw = w * 0.26;
+      g.fillStyle = '#b9b3a6';
+      g.beginPath();
+      g.moveTo(sx - sw, sy); g.lineTo(sx - sw * 0.62, sy - h); g.lineTo(sx + sw * 0.62, sy - h); g.lineTo(sx + sw, sy); g.closePath(); g.fill();
+      g.strokeStyle = ink; g.lineWidth = Math.max(1.2, p * 0.35); g.stroke();
+      g.fillStyle = '#cf3a2b';
+      for (let i = 0; i < 3; i++) {
+        const yy = sy - h * (0.30 + i * 0.22);
+        g.fillRect(sx - sw * (1 - i * 0.09), yy, sw * 2 * (1 - i * 0.09), Math.max(2, p * 1.1));
+      }
+      g.fillStyle = 'rgba(230,225,215,0.55)';
+      for (let i = 0; i < 3; i++) {
+        const t2 = (time * 0.35 + i * 0.33 + b.id * 0.1) % 1;
+        g.beginPath();
+        g.arc(sx + Math.sin(t2 * 6 + i) * sw * 0.8, sy - h - t2 * h * 0.35, sw * (0.5 + t2 * 0.9), 0, 7);
+        g.fill();
+      }
+    } else {
+      const mw = Math.max(2, w * 0.14);
+      g.fillStyle = '#7c8694';
+      g.fillRect(sx - mw, sy - h, mw * 2, h);
+      g.strokeStyle = ink; g.lineWidth = Math.max(1, p * 0.3); g.strokeRect(sx - mw, sy - h, mw * 2, h);
+      const ang = time * 0.6 + b.id;
+      g.save();
+      g.translate(sx, sy - h + mw * 2);
+      g.rotate(Math.sin(ang) * 0.18);
+      g.fillStyle = '#dfe6ec';
+      g.beginPath(); g.ellipse(0, 0, w * 0.62, w * 0.26, 0.4, 0, 7); g.fill();
+      g.strokeStyle = ink; g.lineWidth = Math.max(1, p * 0.3); g.stroke();
+      g.fillStyle = '#8d98a4';
+      g.beginPath(); g.ellipse(0, 0, w * 0.2, w * 0.1, 0.4, 0, 7); g.fill();
+      g.restore();
+      g.fillStyle = 'rgba(255,70,60,' + (0.4 + 0.4 * Math.sin(time * 4 + b.id)) + ')';
+      g.beginPath(); g.arc(sx, sy - h - mw * 2, Math.max(1.4, p * 0.4), 0, 7); g.fill();
+    }
+    // damage cracks
+    if (b.hp < b.maxHp) {
+      g.strokeStyle = 'rgba(18,12,10,' + (0.3 + (1 - b.hp / b.maxHp) * 0.45) + ')';
+      g.lineWidth = Math.max(1, p * 0.3);
+      g.beginPath(); g.moveTo(sx - w * 0.2, sy); g.lineTo(sx + w * 0.1, sy - h * 0.4); g.lineTo(sx - w * 0.05, sy - h * 0.7); g.stroke();
+    }
+    g.restore();
   };
 
   /* ── props ─────────────────────────────────────────── */

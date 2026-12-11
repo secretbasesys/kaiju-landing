@@ -286,6 +286,9 @@
     const scd = pl.stompT > 0 ? (pl.stompT / pl.stompCd) * 100 : 0;
     sbtn.querySelector('.cd').style.height = scd + '%';
     sbtn.classList.toggle('ready', pl.stompT <= 0);
+    const cb = $('#combo');
+    if (g.combo >= 3) { cb.classList.remove('hidden'); if (c.combo !== g.combo) { c.combo = g.combo; $('#combo-n').textContent = g.combo; } }
+    else if (!cb.classList.contains('hidden')) { cb.classList.add('hidden'); c.combo = 0; }
     const bb = $('#boss-bar');
     if (g.boss && g.boss.state !== 'dead') {
       bb.classList.remove('hidden');
