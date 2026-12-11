@@ -44,7 +44,7 @@
     }
     c.x += (tx - c.x) * k;
     c.y += (ty - c.y) * k;
-    c.ppm += (c.tppm - c.ppm) * (1 - Math.exp(-dt * 2.6));
+    c.ppm += (c.tppm - c.ppm) * (1 - Math.exp(-dt * 5.0));
     if (c.shake > 0) {
       c.shake = Math.max(0, c.shake - dt * 22);
       if (c.shake < 0.02) c.shake = 0;
@@ -517,7 +517,7 @@
     const hr = K.TIERS[pl.tier - 1];
     const sy = Art.sy(pl.y + pl.r * 0.55);
     const sx = Art.sx(pl.x);
-    const hpx3 = hr.m * p * 1.4;
+    const hpx3 = Math.min(hr.m * p * 1.4, c.H * 0.66);
     const wpx3 = im && im.width ? hpx3 * (im.width / im.height) : hpx3 * 0.8;
 
     // shadow

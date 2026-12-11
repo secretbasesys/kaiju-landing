@@ -491,9 +491,12 @@
     const lenMul = 1 + (pl.tier - 1) * 0.35;
     const len = br.len * lenMul;
     const ang = Math.atan2(pl.faceY, pl.faceX);
+    pl.dir = Math.cos(ang) >= 0 ? 1 : -1;
+    pl.tilt = Math.sin(ang) * 0.24 * pl.dir;
+    pl.aimT = 0.7;
     K.G.beams.push({
       x: pl.x, y: pl.y, x2: pl.x + Math.cos(ang) * len, y2: pl.y + Math.sin(ang) * len,
-      w: br.width * (1 + (pl.tier - 1) * 0.55), t: 1.0, max: 1.0, hpx: tier.m * Art.cam.ppm * 0.45,
+      w: br.width * (1 + (pl.tier - 1) * 0.55), t: 1.0, max: 1.0, hpx: tier.m * Art.cam.ppm * 0.82,
       color: { atomic: 'rgba(90,210,255,0.55)', chain: 'rgba(255,225,80,0.55)', fire: 'rgba(255,130,40,0.55)', laser: 'rgba(255,70,120,0.55)' }[br.type],
     });
     K.Audio.sfx('breath');
@@ -805,6 +808,7 @@
 
     // progress / timers
     pl.invT = Math.max(0, pl.invT - dt);
+    if (pl.aimT > 0) pl.aimT = Math.max(0, pl.aimT - dt);
     pl.stompT = Math.max(0, pl.stompT - dt);
     pl.hurtT = Math.max(0, pl.hurtT - dt);
     g.flash = Math.max(0, g.flash - dt * 2.4);
@@ -830,7 +834,7 @@
       } else if (Math.abs(pl.vx) > 0.5) {
         pl.faceX = pl.dir; pl.faceY = 0;
       }
-      pl.tilt = clamp(pl.vy / sp, -1, 1) * 0.06;
+      if (!(pl.aimT > 0)) pl.tilt = clamp(pl.vy / sp, -1, 1) * 0.06;
       if (Math.random() < dt * 4) K.Audio.sfx('step');
     } else pl.tilt *= 0.9;
 
