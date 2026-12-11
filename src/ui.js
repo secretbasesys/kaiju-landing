@@ -50,6 +50,14 @@
     });
     const playing = name === 'game';
     $('#hud').classList.toggle('hidden', !playing);
+    if (name === 'result' || name === 'pause' || name === 'title') {
+      const bn = $('#banner');
+      if (bn) { bn.classList.add('hidden'); clearTimeout(UI._banT); }
+      const hn = $('#hint');
+      if (hn) hn.classList.add('hidden');
+      const tb = $('#toasts');
+      if (tb) tb.innerHTML = '';
+    }
     if (name === 'title') { UI.fillTitle(); K.Audio.setMood('title'); }
     if (name === 'kaiju') UI.fillKaiju();
     if (name === 'zones') UI.fillZones();
@@ -78,8 +86,18 @@
       btn.textContent = '이어서 상륙 · ' + info.zone.name + ' (' + mm + ':' + String(ss).padStart(2, '0') + ')';
     } else btn.classList.add('hidden');
     const endless = $('#btn-endless');
-    endless.classList.toggle('hidden', !(K.META.zones.__endless && K.META.zones.__endless.cleared));
-    if (K.META.zones.__endless && K.META.zones.__endless.cleared) endless.textContent = '무한 메가시티 · 최고 ' + (K.META.bestEndless || 0) + '%';
+    const unlocked = !!(K.META.zones.__endless && K.META.zones.__endless.cleared);
+    endless.classList.toggle('hidden', !unlocked);
+    const bp = K.META.endlessBestPct || K.META.bestEndless || 0;
+    const bs = K.META.endlessBestScore || 0;
+    if (unlocked) endless.textContent = bp ? '무한 메가시티 · 최고 ' + bp + '%' : '무한 메가시티';
+    const rec = $('#title-rec');
+    if (rec) {
+      if (unlocked && (bp || bs)) {
+        rec.classList.remove('hidden');
+        rec.innerHTML = '무한 메가시티 최고 기록 · 파괴율 <b>' + bp + '%</b> · <b>' + Number(bs).toLocaleString() + '</b>점';
+      } else rec.classList.add('hidden');
+    }
   };
 
   /* ── kaiju ─────────────────────────────────────── */
@@ -116,6 +134,10 @@
   };
 
   /* ── zones ─────────────────────────────────────── */
+  function markNames(z) {
+    const list = (z.landmarks || (z.landmark ? [z.landmark] : [])).map((m) => K.LANDMARK_NAMES[m] || m);
+    return list.filter((v, i) => list.indexOf(v) === i).join('·');
+  }
   function zoneUnlocked(i) {
     if (i === 0) return true;
     const prev = K.ZONES[i - 1];
@@ -134,7 +156,8 @@
         '<div class="znum">' + (i + 1) + '</div>' +
         '<div class="zbody"><div class="zname">' + z.name + (st.cleared ? '<span class="clear-badge">제압</span>' : '') + '<em>' + z.en + '</em></div>' +
         '<div class="zdesc">' + z.desc + '</div>' +
-        '<div class="zmeta">목표 파괴율 ' + z.target + '% · 보스 ' + K.BOSSES[z.boss].name + '</div></div>' +
+        '<div class="zmeta">목표 파괴율 ' + z.target + '% · 보스 ' + K.BOSSES[z.boss].name + '</div>' +
+        '<div class="zmeta lmk">랜드마크 · ' + markNames(z) + '</div></div>' +
         '<div class="zbest">최고<b>' + (st.best || 0) + '%</b></div>';
       el.onclick = () => {
         if (!unlocked) { UI.toast('이전 구역을 먼저 제압해야 한다'); return; }
@@ -342,8 +365,13 @@
     UI.lastResult = r;
     UI.show('result');
     const v = $('#result-verdict');
-    v.textContent = r.win ? '구역 제압 · ZONE CLEAR' : '상륙 실패 · KAIJU DOWN';
-    v.className = 'verdict' + (r.win ? '' : ' lose');
+    if (r.mode === 'endless') {
+      v.textContent = '무한 메가시티 종료 · 보스 ' + (r.bossKills || 0) + '회 격파';
+      v.className = 'verdict';
+    } else {
+      v.textContent = r.win ? '구역 제압 · ZONE CLEAR' : '상륙 실패 · KAIJU DOWN';
+      v.className = 'verdict' + (r.win ? '' : ' lose');
+    }
     $('#result-zone').textContent = r.zone;
     const mm = Math.floor(r.time / 60), ss = Math.floor(r.time % 60);
     $('#result-stats').innerHTML =
@@ -353,7 +381,20 @@
       '<div><b>' + mm + ':' + String(ss).padStart(2, '0') + '</b><span>상륙 시간</span></div>' +
       '<div><b>TIER ' + r.tier + '</b><span>최종 몸집</span></div>' +
       '<div><b>' + r.gas + '</b><span>연쇄 폭발</span></div>';
+    $('#result-score').textContent = Number(r.score || 0).toLocaleString();
     $('#result-dna').textContent = '+' + r.dna.toLocaleString();
+    const rec = $('#result-rec');
+    if (rec) {
+      if (r.best) {
+        rec.classList.remove('hidden');
+        rec.innerHTML = '무한 메가시티 최고 기록 · 파괴율 <b>' + r.best.pct + '%</b> · <b>' + Number(r.best.score).toLocaleString() + '</b>점' +
+          (r.best.newPct || r.best.newScore ? '<span class="new">갱신</span>' : '');
+      } else if (K.META.bestScore) {
+        rec.classList.remove('hidden');
+        rec.innerHTML = '최고 점수 <b>' + Number(K.META.bestScore).toLocaleString() + '</b>' +
+          (K.META.endlessBestPct ? ' · 무한 최고 파괴율 <b>' + K.META.endlessBestPct + '%</b>' : '');
+      } else rec.classList.add('hidden');
+    }
     $('#btn-next').classList.toggle('hidden', !(r.win && r.zoneIdx < 5 && r.mode === 'campaign'));
     $('#btn-next').textContent = '다음 구역 · ' + (K.ZONES[Math.min(5, r.zoneIdx + 1)] || {}).name;
     if (r.win) K.Audio.sfx('win');

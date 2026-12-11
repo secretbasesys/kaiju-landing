@@ -42,6 +42,24 @@
   };
   K.mutLv = function (id) { return (K.META.muts && K.META.muts[id]) || 0; };
 
+  /* composite footprint parts for a building kind (local, centered on b.x/b.y) */
+  K.shapeParts = function (shape, w, d) {
+    if (shape === 'L') {
+      return [
+        { dx: -0.19 * w, dy: 0, w: 0.62 * w, d: d, hf: 1 },
+        { dx: 0.31 * w, dy: 0.22 * d, w: 0.38 * w, d: 0.56 * d, hf: 0.76 },
+      ];
+    }
+    if (shape === 'U') {
+      return [
+        { dx: -0.33 * w, dy: 0.02 * d, w: 0.34 * w, d: 0.96 * d, hf: 1 },
+        { dx: 0.33 * w, dy: -0.04 * d, w: 0.34 * w, d: 0.82 * d, hf: 0.9 },
+        { dx: 0, dy: 0.3 * d, w: 0.66 * w, d: 0.4 * d, hf: 0.78 },
+      ];
+    }
+    return [{ dx: 0, dy: 0, w: w, d: d, hf: 1 }];
+  };
+
   /* ── city generation ─────────────────────────────────── */
   K.genCity = function (zone, seed, mods) {
     const rng = mulberry32(seed);
@@ -69,6 +87,12 @@
         o.maxHp = Math.round(kd.hp * (1 + (zone.diff || 0)) * (mods && mods.tough ? 1.35 : 1));
         o.hp = o.maxHp;
         o.dna = kd.dna; o.special = kd.special;
+        o.shape = kd.shape || 'box';
+        o.hf = 1;
+        if (o.shape !== 'box') {
+          o.parts = K.shapeParts(o.shape, o.w, o.d);
+          o.hf = kd.shape === 'mall' ? 1 : (kd.shape === 'stadium' ? 1 : 1);
+        }
         world.buildings.push(o); world.totalW += kd.weight; world.totalN++;
         pushGrid(o);
       } else {
@@ -81,11 +105,12 @@
     };
 
     const landBlocks = new Map();
-    if (zone.landmark) {
-      for (let k = 0; k < 3; k++) {
+    const marks = zone.landmarks || (zone.landmark ? [zone.landmark] : []);
+    if (marks.length) {
+      for (let k = 0; k < marks.length; k++) {
         let idx = Math.floor(rng() * N * N), guard = 0;
         while (landBlocks.has(idx) && guard++ < 80) idx = Math.floor(rng() * N * N);
-        landBlocks.set(idx, zone.landmark);
+        landBlocks.set(idx, marks[k % marks.length]);
       }
     }
     const specialBlocks = new Map();
@@ -104,9 +129,11 @@
         world.blocks.push({ x0, y0, x1, y1, park });
         if (landBlocks.has(idx)) {
           const kd = K.KINDS.landmark;
-          const w = kd.w[0] + (kd.w[1] - kd.w[0]) * rng(), d = kd.d[0] + (kd.d[1] - kd.d[0]) * rng();
+          const mark = landBlocks.get(idx);
+          const mul = mark === 'ship' ? 1.9 : (mark === 'spire' ? 1.3 : mark === 'cooling' ? 1.15 : 1);
+          const w = (kd.w[0] + (kd.w[1] - kd.w[0]) * rng()) * mul, d = (kd.d[0] + (kd.d[1] - kd.d[0]) * rng()) * (mark === 'ship' ? 1.15 : mul);
           put({ kind: 'landmark', x: (x0 + x1) / 2, y: (y0 + y1) / 2, w, d, h: kd.h[0] + (kd.h[1] - kd.h[0]) * rng(),
-            face: zone.pal.fac[Math.floor(rng() * zone.pal.fac.length)], rot: 0, lit: 1, neonWin: zone.pal.neon, mark: landBlocks.get(idx) });
+            face: zone.pal.fac[Math.floor(rng() * zone.pal.fac.length)], rot: 0, lit: 1, neonWin: zone.pal.neon, mark });
           for (let k2 = 0; k2 < 3; k2++) {
             const a = rng() * 6.28;
             put({ pkind: rng() < 0.5 ? 'car' : 'tree', x: (x0 + x1) / 2 + Math.cos(a) * (w / 2 + 7), y: (y0 + y1) / 2 + Math.sin(a) * (d / 2 + 7), rot: a, c1: pickCar(rng) });
@@ -134,11 +161,14 @@
           continue;
         }
         // block variety: one big landmark lot
-        if (rng() < 0.16) {
-          const kind = zone.towers > 0.15 && rng() < 0.5 ? 'tower' : (rng() < 0.5 ? 'shop' : 'apartment');
+        if (rng() < 0.22) {
+          const kind = pickBig(zone, rng);
           const kd = K.KINDS[kind];
-          const w = Math.min(x1 - x0 - 8, kd.w[1] * 1.35), d = Math.min(y1 - y0 - 8, kd.d[1] * 1.35);
-          put({ kind, x: (x0 + x1) / 2, y: (y0 + y1) / 2, w, d, h: kd.h[1] * 0.85, face: zone.pal.fac[Math.floor(rng() * zone.pal.fac.length)], rot: 0, lit: zone.pal.neon ? 1 : 0, neonWin: zone.pal.neon });
+          const mul = (kind === 'mall' || kind === 'stadium') ? 1.12 : (kind === 'towerRound' || kind === 'towerOct') ? 1.16 : 1.35;
+          const w = Math.min(x1 - x0 - 8, kd.w[1] * mul);
+          const d = Math.min(y1 - y0 - 8, kd.d[1] * mul);
+          put({ kind, x: (x0 + x1) / 2, y: (y0 + y1) / 2, w, d, h: kd.h[1] * 0.85,
+            face: zone.pal.fac[Math.floor(rng() * zone.pal.fac.length)], rot: 0, lit: zone.pal.neon ? 1 : 0, neonWin: zone.pal.neon });
           for (let k = 0; k < 4; k++) {
             const a = rng() * 6.28;
             put({ pkind: rng() < 0.55 ? 'car' : (rng() < 0.5 ? 'tree' : 'kiosk'), x: (x0 + x1) / 2 + Math.cos(a) * (w / 2 + 6), y: (y0 + y1) / 2 + Math.sin(a) * (d / 2 + 6), rot: a, c1: pickCar(rng) });
@@ -204,10 +234,26 @@
 
   function pickKind(z, rng) {
     const r = rng();
-    if (r < z.towers) return 'tower';
-    if (r < z.towers + z.shops) return 'shop';
+    if (r < z.towers) {
+      const v = rng();
+      return v < 0.66 ? 'tower' : v < 0.84 ? 'towerRound' : 'towerOct';
+    }
+    if (r < z.towers + z.shops) return rng() < 0.16 ? 'complexL' : 'shop';
     if (r < z.towers + z.shops + z.houseMix) return 'house';
     return 'apartment';
+  }
+
+  /* one big lot per block: ㄱ/ㄷ/쇼핑몰/경기장/타워 실루엣을 섞는다 */
+  function pickBig(z, rng) {
+    const r = rng();
+    const tw = z.towers || 0;
+    if (tw > 0.15 && r < 0.10) return 'stadium';
+    if (r < 0.28) return 'mall';
+    if (r < 0.46) return 'complexU';
+    if (r < 0.62) return 'complexL';
+    if (r < 0.74) return 'tower';
+    if (r < 0.88) return 'towerRound';
+    return 'towerOct';
   }
   const CARS = ['#e6e9ee', '#cf3b32', '#2f6bb8', '#e0b93a', '#4a4f58', '#3a9a6c', '#d8d2c4'];
   function pickCar(rng) { return CARS[Math.floor(rng() * CARS.length)]; }
@@ -248,6 +294,7 @@
       dir: 1, faceX: 1, faceY: 0, walk: 0, moving: false, tilt: 0,
       kaijuId: kaiju.id, tier: zone.startTier || 1, dna: 0, hp: 0, maxHp: 0, atk: 0, speed: 0,
       breath: 0, stompT: 0, invT: 0, hurtT: 0, stompR: 0, stompCd: 0,
+      stepT: 0, stepSide: 1, roarT: 0, stompAnim: 0, atkAnim: 0,
     };
     const g = (K.G = {
       mode, zone, zoneIdx, world, seed, kaijuId: kaiju.id, mods,
@@ -485,6 +532,8 @@
     const pl = K.G.pl;
     if (pl.breath < 100 || K.G.over || K.G.paused) return false;
     pl.breath = 0;
+    pl.roarT = 0.62;
+    pl.atkAnim = 0.3;
     const def = K.KAIJU.find((k) => k.id === pl.kaijuId);
     const br = def.breath;
     const tier = K.TIERS[pl.tier - 1];
@@ -548,6 +597,7 @@
     const pl = K.G.pl;
     if (pl.stompT > 0 || K.G.over || K.G.paused) return false;
     pl.stompT = pl.stompCd;
+    pl.stompAnim = 0.5;
     pl.invT = Math.max(pl.invT, 0.55);
     K.Audio.sfx('stomp');
     Art.addShake(2.6);
@@ -627,6 +677,17 @@
     return w.totalW > 0 ? (w.destroyedW / w.totalW) * 100 : 0;
   };
 
+  /* 진행 점수 — 무한 메가시티 기록용 */
+  G.score = function () {
+    const g = K.G;
+    if (!g) return 0;
+    const c = g.counters;
+    return Math.round(
+      g.world.destroyedW * 30 + c.b * 24 + c.kills * 18 + c.gas * 45 +
+      g.bossKilledCount * 2200 + Math.max(0, g.pl.tier - 1) * 300
+    );
+  };
+
   G.spawnBoss = function () {
     const g = K.G;
     if (g.boss) return;
@@ -651,7 +712,7 @@
     g.boss.r = Math.max(6, g.boss.r);
     K.Audio.sfx('alarm');
     K.Audio.setMood('boss');
-    if (K.UI) K.UI.banner(def.name + ' 출격', def.en + ' — ' + def.desc);
+    if (K.UI) K.UI.banner(def.name + ' 출격', (def.pattern ? def.pattern + ' — ' : def.en + ' — ') + def.desc);
     G.see('boss', g.zone.boss);
     Art.addShake(3);
   };
@@ -689,6 +750,8 @@
         K.G.targetPct = Math.min(98, K.G.targetPct + 12);
         setTimeout(() => { if (K.G && !K.G.over) { K.G.boss = null; G.spawnBoss(); } }, 2600);
         K.META.bestEndless = Math.max(K.META.bestEndless || 0, Math.round(G.pct()));
+        K.META.endlessBestPct = Math.max(K.META.endlessBestPct || 0, Math.round(G.pct()));
+        K.META.endlessBestScore = Math.max(K.META.endlessBestScore || 0, G.score());
         if (K.G.bossKilledCount >= 3) G.ach('endless10');
         K.saveMeta();
       } else {
@@ -697,70 +760,107 @@
     }
   };
 
+  /* ── 보스별 고유 패턴 ──────────────────────────────────
+     ship  부채꼴 일제 포격 · 어뢰선
+     dozer 직선 돌진 · 지면 충격파
+     flame 전방 부채꼴 화염 · 소이탄
+     jet   직선 폭격 대열 · 미사일 세례
+     aegis 십자 레이저 · 회전 빔
+     omega 십자 레이저 · 용암 유성 · 미사일 세례            */
   G.bossAttack = function () {
     const g = K.G, b = g.boss, pl = g.pl;
     if (!b || b.state === 'dead') return;
     const dist = Math.hypot(pl.x - b.x, pl.y - b.y);
     const ang = Math.atan2(pl.y - b.y, pl.x - b.x);
-    const rage = b.phase === 2 ? 0.62 : 1;
+    const perp = ang + Math.PI / 2;
+    const rage = b.phase === 2 ? 0.66 : 1;
+    const phase2 = b.phase === 2;
     const kinds = b.def.atk;
-    const kind = kinds[Math.floor(Math.random() * kinds.length)];
+    let kind = kinds[Math.floor(Math.random() * kinds.length)];
+    if (kind === b.lastAtk && kinds.length > 1) kind = kinds[(kinds.indexOf(kind) + 1) % kinds.length];
+    b.lastAtk = kind;
+    b.pattern = kind;
     const add = (o) => g.tele.push(Object.assign({ max: o.t }, o));
-    if (kind === 'volley') {
-      for (let i = 0; i < (b.phase === 2 ? 5 : 3); i++) {
+
+    if (kind === 'fan') {
+      // 보스 앞 넓은 부채꼴에 포탄이 순차로 떨어진다 — 부채꼴 밖이 안전
+      const rad = clamp(dist + 70, 160, 330);
+      add({ kind: 'arc', x: b.x, y: b.y, ang, r: rad, spread: phase2 ? 0.74 : 0.56, t: 1.5 * rage, end: 'shell', dmg: 22, n: phase2 ? 9 : 6 });
+      b.cd = 3.7 * rage;
+    } else if (kind === 'volley') {
+      for (let i = 0; i < (phase2 ? 5 : 3); i++) {
         const a = Math.random() * 6.28, d = 10 + Math.random() * 40;
         add({ kind: 'circle', x: pl.x + Math.cos(a) * d, y: pl.y + Math.sin(a) * d, r: 13, t: 1.35 * rage, end: 'shell', dmg: 20, from: b });
       }
       b.cd = 3.4 * rage;
     } else if (kind === 'torpedo') {
-      add({ kind: 'line', x: b.x, y: b.y, x2: b.x + Math.cos(ang) * (dist + 40), y2: b.y + Math.sin(ang) * (dist + 40), w: 7, t: 1.15 * rage, end: 'beam', dmg: 26 });
-      b.cd = 3.0 * rage;
-    } else if (kind === 'charge') {
-      const len = dist + 90;
-      add({ kind: 'line', x: b.x, y: b.y, x2: b.x + Math.cos(ang) * len, y2: b.y + Math.sin(ang) * len, w: 10, t: 1.1 * rage, end: 'charge', dmg: 30, ang });
-      b.cd = 3.2 * rage;
-    } else if (kind === 'shock') {
-      add({ kind: 'circle', x: b.x, y: b.y, r: b.r * 3.4, t: 1.0 * rage, end: 'burst', dmg: 22 });
-      b.cd = 2.6 * rage;
-    } else if (kind === 'flame') {
-      for (let i = 0; i < 3; i++) {
-        const a = ang + (i - 1) * 0.32;
-        add({ kind: 'circle', x: b.x + Math.cos(a) * (b.r + 26), y: b.y + Math.sin(a) * (b.r + 26), r: 15, t: 1.0 * rage, end: 'burst', dmg: 18 });
+      for (let i = -1; i <= 1; i += 2) {
+        const ox = Math.cos(perp) * 13 * i, oy = Math.sin(perp) * 13 * i;
+        add({ kind: 'line', x: b.x + ox, y: b.y + oy, x2: b.x + ox + Math.cos(ang) * (dist + 70), y2: b.y + oy + Math.sin(ang) * (dist + 70), w: 7, t: 1.25 * rage, end: 'beam', dmg: 24, chev: 1 });
       }
-      b.cd = 2.4 * rage;
+      b.cd = 3.1 * rage;
+    } else if (kind === 'charge') {
+      const len = dist + 120;
+      add({ kind: 'line', x: b.x, y: b.y, x2: b.x + Math.cos(ang) * len, y2: b.y + Math.sin(ang) * len, w: 12, t: 1.15 * rage, end: 'charge', dmg: 30, ang, chev: 1 });
+      b.cd = 3.3 * rage;
+    } else if (kind === 'shock') {
+      add({ kind: 'circle', x: b.x, y: b.y, r: b.r * 3.6, t: 1.05 * rage, end: 'burst', dmg: 24 });
+      b.cd = 2.6 * rage;
+    } else if (kind === 'cone') {
+      // 전방 부채꼴 화염 — 좁고 길게, 바닥이 불탄다
+      add({ kind: 'arc', x: b.x, y: b.y, ang, r: 178, spread: 0.42, t: 1.1 * rage, end: 'fire', dmg: 17, n: 7 });
+      b.cd = 2.5 * rage;
     } else if (kind === 'napalm') {
-      for (let i = 0; i < (b.phase === 2 ? 5 : 3); i++) {
-        const a = ang + (Math.random() - 0.5) * 1.6, d = 30 + Math.random() * 55;
-        add({ kind: 'circle', x: b.x + Math.cos(a) * d, y: b.y + Math.sin(a) * d, r: 16, t: 1.4 * rage, end: 'fire', dmg: 14 });
+      for (let i = 0; i < (phase2 ? 5 : 3); i++) {
+        const a = ang + (Math.random() - 0.5) * 1.7, d = 34 + Math.random() * 58;
+        add({ kind: 'circle', x: b.x + Math.cos(a) * d, y: b.y + Math.sin(a) * d, r: 16, t: 1.45 * rage, end: 'fire', dmg: 14 });
       }
       b.cd = 3.2 * rage;
     } else if (kind === 'strafe') {
-      const perp = ang + Math.PI / 2;
-      const sx = pl.x - Math.cos(perp) * 140, sy = pl.y - Math.sin(perp) * 140;
-      add({ kind: 'line', x: sx, y: sy, x2: sx + Math.cos(perp) * 280, y2: sy + Math.sin(perp) * 280, w: 16, t: 1.5 * rage, end: 'strafe', dmg: 24 });
+      // 화면을 가로지르는 폭격 — 지나간 자리를 피해 다시 파고든다
+      const sx = pl.x - Math.cos(perp) * 150, sy = pl.y - Math.sin(perp) * 150;
+      add({ kind: 'line', x: sx, y: sy, x2: sx + Math.cos(perp) * 300, y2: sy + Math.sin(perp) * 300, w: 17, t: 1.5 * rage, end: 'strafe', dmg: 24, chev: 1 });
       b.cd = 3.4 * rage;
-      b.landT = 2.4; // vulnerable after pass
+      b.landT = 2.4;
       b.x = sx - Math.cos(perp) * 60; b.y = sy - Math.sin(perp) * 60;
+    } else if (kind === 'bombline') {
+      // 세 줄 폭격 대열
+      for (let i = -1; i <= 1; i++) {
+        const off = i * 23;
+        add({ kind: 'line', x: pl.x + Math.cos(perp) * off - Math.cos(ang) * 150, y: pl.y + Math.sin(perp) * off - Math.sin(ang) * 150,
+          x2: pl.x + Math.cos(perp) * off + Math.cos(ang) * 150, y2: pl.y + Math.sin(perp) * off + Math.sin(ang) * 150,
+          w: 11, t: (1.35 + Math.abs(i) * 0.12) * rage, end: 'strafe', dmg: 17, chev: 1 });
+      }
+      b.cd = 3.6 * rage;
     } else if (kind === 'missiles') {
-      for (let i = 0; i < 4; i++) {
-        add({ kind: 'circle', x: pl.x + (Math.random() - 0.5) * 60, y: pl.y + (Math.random() - 0.5) * 60, r: 10, t: 1.2 * rage + i * 0.12, end: 'shell', dmg: 13 });
+      for (let i = 0; i < (phase2 ? 7 : 5); i++) {
+        add({ kind: 'circle', x: pl.x + (Math.random() - 0.5) * 70, y: pl.y + (Math.random() - 0.5) * 70, r: 10, t: 1.15 * rage + i * 0.12, end: 'shell', dmg: 13 });
       }
       b.cd = 3.0 * rage;
     } else if (kind === 'sweep') {
-      add({ kind: 'line', x: b.x, y: b.y, x2: b.x + Math.cos(b.angle) * 240, y2: b.y + Math.sin(b.angle) * 240, w: 8, t: 1.3 * rage, end: 'beam', dmg: 24, sweep: true });
+      add({ kind: 'line', x: b.x, y: b.y, x2: b.x + Math.cos(b.angle) * 250, y2: b.y + Math.sin(b.angle) * 250, w: 9, t: 1.3 * rage, end: 'beam', dmg: 24, sweep: true });
       b.sweeping = 1.3 * rage;
       b.cd = 3.0 * rage;
       if (b.type === 'omega') b.coreOpen = true;
       setTimeout(() => { if (K.G && K.G.boss) K.G.boss.coreOpen = false; }, 1600);
+    } else if (kind === 'cross') {
+      // 보스를 중심으로 네 갈래 — 대각으로 비켜야 한다
+      const len = 330;
+      for (let i = 0; i < 4; i++) {
+        const a = ang + i * Math.PI / 2;
+        add({ kind: 'line', x: b.x, y: b.y, x2: b.x + Math.cos(a) * len, y2: b.y + Math.sin(a) * len, w: 9, t: 1.35 * rage, end: 'beam', dmg: 26, chev: 1 });
+      }
+      b.cd = 3.6 * rage;
+      if (b.type === 'aegis') { b.coreOpen = true; setTimeout(() => { if (K.G && K.G.boss) K.G.boss.coreOpen = false; }, 1500); }
     } else if (kind === 'barrage') {
-      for (let i = 0; i < (b.phase === 2 ? 6 : 4); i++) {
+      for (let i = 0; i < (phase2 ? 6 : 4); i++) {
         const a = ang + (Math.random() - 0.5) * 1.2, d = 20 + Math.random() * 40;
         add({ kind: 'circle', x: pl.x + Math.cos(a) * d, y: pl.y + Math.sin(a) * d, r: 11, t: 1.3 * rage + i * 0.05, end: 'shell', dmg: 12 });
       }
       b.cd = 3.2 * rage;
     } else if (kind === 'meteor') {
       for (let i = 0; i < 6; i++) {
-        add({ kind: 'circle', x: pl.x + (Math.random() - 0.5) * 120, y: pl.y + (Math.random() - 0.5) * 120, r: 14, t: 1.6 * rage + i * 0.14, end: 'shell', dmg: 22 });
+        add({ kind: 'circle', x: pl.x + (Math.random() - 0.5) * 130, y: pl.y + (Math.random() - 0.5) * 130, r: 14, t: 1.6 * rage + i * 0.14, end: 'shell', dmg: 22 });
       }
       b.cd = 4.2 * rage;
     }
@@ -778,6 +878,28 @@
       K.Audio.sfx(t.end === 'fire' ? 'breath' : 'boom');
       if (inside) G.takeDamage(t.dmg);
       if (t.end === 'fire') g.fireZones = (g.fireZones || []).concat([{ x: t.x, y: t.y, r: t.r, t: 3.5 }]);
+    } else if (t.kind === 'arc') {
+      // 부채꼴 포격·화염: 예고된 부채꼴 안쪽만 맞는다
+      const n = t.n || 6;
+      const a0 = t.ang - t.spread, a1 = t.ang + t.spread;
+      for (let i = 0; i < n; i++) {
+        const a = a0 + (a1 - a0) * (i / Math.max(1, n - 1));
+        const rr2 = t.r * (0.5 + 0.5 * ((i % 3) / 2));
+        const ex = t.x + Math.cos(a) * rr2, ey = t.y + Math.sin(a) * rr2;
+        G.ring(ex, ey, 6, 'rgba(255,190,120,0.85)');
+        G.burst(ex, ey, 5, { z: 2, size: 2, color: 'rgba(255,170,70,0.9)' });
+        G.dust(ex, ey, 3, 8);
+        if (t.end === 'fire') g.fireZones = (g.fireZones || []).concat([{ x: ex, y: ey, r: 11, t: 3.2 }]);
+      }
+      Art.addShake(2.4);
+      G.flash = Math.max(G.flash, 0.12);
+      K.Audio.sfx(t.end === 'fire' ? 'breath' : 'boom');
+      const dx2 = pl.x - t.x, dy2 = pl.y - t.y;
+      const d2 = Math.hypot(dx2, dy2);
+      let da = Math.atan2(dy2, dx2) - t.ang;
+      while (da > Math.PI) da -= Math.PI * 2;
+      while (da < -Math.PI) da += Math.PI * 2;
+      if (d2 < t.r + pl.r * 0.4 && Math.abs(da) < t.spread + 0.06) G.takeDamage(t.dmg);
     } else if (t.kind === 'line') {
       g.beams.push({ x: t.x, y: t.y, x2: t.x2, y2: t.y2, w: t.w * 0.6, t: 0.35, max: 0.35, hpx: 0, color: 'rgba(255,90,60,0.7)' });
       const ang = Math.atan2(t.y2 - t.y, t.x2 - t.x);
@@ -788,17 +910,86 @@
       if (proj > 0 && proj < L && perp < t.w * 0.5 + pl.r) G.takeDamage(t.dmg);
       if (t.end === 'charge' && g.boss) {
         const b = g.boss;
-        b.x = clamp(b.x + Math.cos(ang) * 80, 20, g.world.size - 20);
-        b.y = clamp(b.y + Math.sin(ang) * 80, 20, g.world.size - 20);
-        Art.addShake(3);
-        G.dust(b.x, b.y, 14, 16);
+        for (let s = 0; s < 3; s++) {
+          b.x = clamp(b.x + Math.cos(ang) * 32, 20, g.world.size - 20);
+          b.y = clamp(b.y + Math.sin(ang) * 32, 20, g.world.size - 20);
+          for (const o of g.world.buildings) {
+            if (o.dead || o.dying || o.tier > 3) continue;
+            if (Math.hypot(o.x - b.x, o.y - b.y) < b.r * 0.95 + Math.max(o.w, o.d) * 0.4) G.destroyBuilding(o, 'chain', true);
+          }
+          G.dust(b.x, b.y, 8, b.r);
+        }
+        Art.addShake(3.4);
+        G.ring(b.x, b.y, b.r, 'rgba(255,220,150,0.8)');
         if (Math.hypot(pl.x - b.x, pl.y - b.y) < b.r + pl.r) G.takeDamage(t.dmg);
+        b.landT = 1.5;
       }
       K.Audio.sfx('boom'); Art.addShake(1.4);
     }
   };
 
   /* ── update ─────────────────────────────────────────── */
+  /* circle vs (composite) footprint: deepest penetration + normal */
+  G.penetrate = function (o, x, y, r) {
+    if (o.shape === 'round' || o.shape === 'stadium') {
+      const R = o.shape === 'round' ? Math.min(o.w, o.d) / 2 : (o.w + o.d) / 4 * 0.94;
+      const d = Math.hypot(x - o.x, y - o.y);
+      if (d < R + r) {
+        return { pen: R + r - d, nx: d > 0.001 ? (x - o.x) / d : 1, ny: d > 0.001 ? (y - o.y) / d : 0 };
+      }
+      return null;
+    }
+    const parts = o.parts || [{ dx: 0, dy: 0, w: o.w, d: o.d }];
+    let best = null;
+    for (const p of parts) {
+      const cx = o.x + p.dx, cy = o.y + p.dy;
+      const l = cx - p.w / 2, rr = cx + p.w / 2, tp = cy - p.d / 2, bt = cy + p.d / 2;
+      const qx = clamp(x, l, rr), qy = clamp(y, tp, bt);
+      let dx = x - qx, dy = y - qy;
+      let dist = Math.hypot(dx, dy);
+      if (dist >= r) continue;
+      let pen;
+      if (dist < 0.001) {
+        const dl = x - l, dr = rr - x, dtp = y - tp, dbt = bt - y;
+        const m = Math.min(dl, dr, dtp, dbt);
+        if (m === dl) { dx = -1; dy = 0; } else if (m === dr) { dx = 1; dy = 0; }
+        else if (m === dtp) { dx = 0; dy = -1; } else { dx = 0; dy = 1; }
+        pen = r + m;
+      } else { dx /= dist; dy /= dist; pen = r - dist; }
+      if (!best || pen > best.pen) best = { pen, nx: dx, ny: dy };
+    }
+    return best;
+  };
+
+  /* one foot lands: dust, scuff, and at Tier 3+ a lasting print on the ground */
+  G.footstep = function (side) {
+    const pl = K.G.pl, g = K.G;
+    K.Audio.sfx('step');
+    const px = -pl.faceY, py = pl.faceX;
+    const fx = pl.x + px * side * pl.r * 0.52 + pl.faceX * pl.r * 0.18;
+    const fy = pl.y + py * side * pl.r * 0.52 + pl.faceY * pl.r * 0.18;
+    if (pl.tier >= 2) {
+      G.part(fx, fy, 0.6, {
+        kind: 'dust', size: Math.max(1.2, pl.r * 0.22), life: 0.5, max: 0.5,
+        vx: -pl.vx * 0.18, vy: -pl.vy * 0.18, color: 'rgba(222,214,198,0.45)',
+      });
+    }
+    if (pl.tier >= 3) {
+      const life = pl.tier >= 4 ? 11 : 6;
+      g.world.decals.push({ kind: 'foot', x: fx, y: fy, r: pl.r * (pl.tier >= 4 ? 0.62 : 0.5), rot: Math.atan2(pl.faceY, pl.faceX), side, life, max: life });
+      if (g.world.decals.length > 300) g.world.decals.splice(0, g.world.decals.length - 300);
+    }
+    if (pl.tier >= 4) {
+      Art.addShake(0.9);
+      G.burst(fx, fy, 4, { z: 1, size: 1.8, color: 'rgba(180,172,158,0.9)' });
+      G.ring(fx, fy, pl.r * 0.55, 'rgba(255,236,190,0.35)');
+      for (const p of g.world.props) {
+        if (p.dead) continue;
+        if (Math.hypot(p.x - fx, p.y - fy) < pl.r * 0.55) G.damageProp(p, 'ram');
+      }
+    }
+  };
+
   G.update = function (dt, input) {
     const g = K.G;
     if (!g || g.paused || g.over) return;
@@ -810,6 +1001,9 @@
     // progress / timers
     pl.invT = Math.max(0, pl.invT - dt);
     if (pl.aimT > 0) pl.aimT = Math.max(0, pl.aimT - dt);
+    if (pl.roarT > 0) pl.roarT = Math.max(0, pl.roarT - dt);
+    if (pl.stompAnim > 0) pl.stompAnim = Math.max(0, pl.stompAnim - dt);
+    if (pl.atkAnim > 0) pl.atkAnim = Math.max(0, pl.atkAnim - dt);
     pl.stompT = Math.max(0, pl.stompT - dt);
     pl.hurtT = Math.max(0, pl.hurtT - dt);
     g.flash = Math.max(0, g.flash - dt * 2.4);
@@ -836,16 +1030,12 @@
         pl.faceX = pl.dir; pl.faceY = 0;
       }
       if (!(pl.aimT > 0)) pl.tilt = clamp(pl.vy / sp, -1, 1) * 0.06;
-      pl.stepT = (pl.stepT || 0) + dt * (0.9 + Math.hypot(pl.vx, pl.vy) / Math.max(1, sp) * 1.4);
-      if (pl.stepT > 0.44) {
-        pl.stepT = 0;
-        K.Audio.sfx('step');
-        if (pl.tier >= 2) {
-          G.part(pl.x - pl.dir * pl.r * 0.4, pl.y + pl.r * 0.35, 0.6, {
-            kind: 'dust', size: pl.r * 0.35, life: 0.55, max: 0.55, vx: -pl.vx * 0.25, vy: -pl.vy * 0.25,
-            color: 'rgba(220,212,196,0.42)',
-          });
-        }
+      const spdK = Math.hypot(pl.vx, pl.vy) / Math.max(1, sp);
+      pl.stepT = (pl.stepT || 0) + dt * (1.25 + spdK * 1.5) * (pl.tier >= 3 ? 0.86 : 1);
+      while (pl.stepT >= 1) {
+        pl.stepT -= 1;
+        pl.stepSide = -(pl.stepSide || 1);
+        G.footstep(pl.stepSide);
       }
     } else pl.tilt *= 0.9;
 
@@ -856,30 +1046,43 @@
     pl.x = clamp(pl.x, 6, g.world.size - 6);
     pl.y = clamp(pl.y, 6, g.world.size - 6);
 
-    // collisions & destruction
-    const near = G.query(pl.x, pl.y, pl.r + 40);
+    // collisions & destruction — walls slide, not stop, and get clawed through
+    const near = G.query(pl.x, pl.y, pl.r + 46);
     for (const o of near) {
       if (o.dead || o.dying) continue;
       if (K.KINDS[o.kind]) {
-        const ox = clamp(pl.x, o.x - o.w / 2, o.x + o.w / 2);
-        const oy = clamp(pl.y, o.y - o.d / 2, o.y + o.d / 2);
-        const dx = pl.x - ox, dy = pl.y - oy;
-        const dist = Math.hypot(dx, dy);
-        if (dist < pl.r) {
-          if (o.tier <= pl.tier) {
-            G.damageBuilding(o, pl.atk * dt, 'ram');
-            pl.blockedT = 0;
-          } else {
-            // wall: slow, but chewing through is possible at a heavy cost
-            const push = pl.r - dist;
-            if (dist > 0.001) { pl.x += (dx / dist) * push * 0.9; pl.y += (dy / dist) * push * 0.9; }
-            else { pl.x += push; }
-            pl.vx *= 0.55; pl.vy *= 0.55;
-            G.damageBuilding(o, pl.atk * 0.16 * dt, 'ram');
-            if (!pl.blockHintT || pl.blockHintT <= 0) {
-              pl.blockHintT = 3.0;
-              if (K.UI) K.UI.hint('너무 단단하다 — Tier ' + o.tier + ' 건물은 몸집을 키워야 쉽게 부순다');
+        const hit = G.penetrate(o, pl.x, pl.y, pl.r);
+        if (!hit) { if (o.chew) o.chew = Math.max(0, o.chew - dt * 2.5); continue; }
+        if (o.tier <= pl.tier) {
+          o.chew = 0;
+          G.damageBuilding(o, pl.atk * dt, 'ram');
+          pl.blockedT = 0;
+          // barely nudge out, so the body keeps plowing through
+          pl.x += hit.nx * hit.pen * 0.3; pl.y += hit.ny * hit.pen * 0.3;
+        } else {
+          // solid wall: slide along it instead of stopping, and claw through it
+          const vn = pl.vx * hit.nx + pl.vy * hit.ny;
+          if (vn < 0) { pl.vx -= vn * hit.nx; pl.vy -= vn * hit.ny; }
+          pl.x += hit.nx * hit.pen * 0.42; pl.y += hit.ny * hit.pen * 0.42;
+          o.chew = (o.chew || 0) + dt;
+          const ramp = Math.min(2.6, 0.62 + o.chew * 2.4);
+          G.damageBuilding(o, pl.atk * 0.62 * ramp * dt, 'ram');
+          if (o.chew > 0.26 && (!G._clawT || G._clawT <= 0)) {
+            G._clawT = 0.25;
+            pl.atkAnim = Math.max(pl.atkAnim || 0, 0.22);
+            const cx = pl.x - hit.nx * pl.r * 0.75, cy = pl.y - hit.ny * pl.r * 0.75;
+            for (let i = 0; i < 3; i++) {
+              G.part(cx + (Math.random() - 0.5) * pl.r, cy + (Math.random() - 0.5) * pl.r, 2 + Math.random() * 5, {
+                kind: 'spark', vx: hit.nx * 6 + (Math.random() - 0.5) * 12, vy: hit.ny * 6 + (Math.random() - 0.5) * 12, vz: 10,
+                life: 0.32, max: 0.32, color: 'rgba(255,222,150,0.95)',
+              });
             }
+            K.Audio.sfx('smash');
+            Art.addShake(0.55);
+          }
+          if (!pl.blockHintT || pl.blockHintT <= 0) {
+            pl.blockHintT = 10.0;
+            if (K.UI) K.UI.hint('몸집보다 큰 건물 — 밀어붙이면 발톱으로 갉아 부순다');
           }
         }
       } else {
@@ -888,6 +1091,7 @@
       }
     }
     if (pl.blockHintT > 0) pl.blockHintT -= dt;
+    if (G._clawT > 0) G._clawT -= dt;
 
     // orbs
     for (let i = g.orbs.length - 1; i >= 0; i--) {
@@ -971,6 +1175,13 @@
           }
         }
       }
+    }
+    // transient ground prints fade out
+    for (let i = g.world.decals.length - 1; i >= 0; i--) {
+      const d = g.world.decals[i];
+      if (d.life === undefined) continue;
+      d.life -= dt;
+      if (d.life <= 0) g.world.decals.splice(i, 1);
     }
 
     // enemies
@@ -1064,7 +1275,7 @@
     if (b.landT > 0) b.landT -= dt;
     const d = Math.hypot(pl.x - b.x, pl.y - b.y);
     const ang = Math.atan2(pl.y - b.y, pl.x - b.x);
-    b.angle = b.angle || ang;
+    b.angle = ang;
     if (b.sweeping > 0) {
       b.sweeping -= dt;
       b.angle += dt * 1.1;
@@ -1196,12 +1407,23 @@
       K.Audio.sfx('win');
     } else K.Audio.sfx('lose');
     K.META.bestEndless = Math.max(K.META.bestEndless || 0, g.mode === 'endless' ? Math.round(G.pct()) : 0);
+    const score = G.score();
+    const pct = Math.round(G.pct());
+    K.META.bestScore = Math.max(K.META.bestScore || 0, score);
+    let best = null;
+    if (g.mode === 'endless') {
+      const prevPct = K.META.endlessBestPct || 0, prevScore = K.META.endlessBestScore || 0;
+      best = { pct: Math.max(prevPct, pct), score: Math.max(prevScore, score), newPct: pct > prevPct, newScore: score > prevScore };
+      K.META.endlessBestPct = best.pct;
+      K.META.endlessBestScore = best.score;
+      K.META.bestEndless = Math.max(K.META.bestEndless || 0, pct);
+    }
     K.saveMeta();
     G.clearRun();
     g.result = {
-      win: clear, zone: zone.name, zoneIdx: g.zoneIdx, pct: Math.round(G.pct()), time: g.time,
+      win: clear, zone: zone.name, zoneIdx: g.zoneIdx, pct, time: g.time,
       dna: bank, kills: g.counters.kills, buildings: g.counters.b, tier: g.pl.tier,
-      gas: g.counters.gas, mode: g.mode,
+      gas: g.counters.gas, mode: g.mode, score, best, bossKills: g.bossKilledCount,
     };
     if (K.UI) setTimeout(() => K.UI.showResult(g.result), 300);
   };
