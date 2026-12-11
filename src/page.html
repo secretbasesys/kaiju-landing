@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#141126">
+<title>괴수 상륙 · KAIJU LANDING</title>
+<style>/*CSS*/</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="cv"></canvas>
+
+  <!-- HUD -->
+  <div id="hud" class="hidden">
+    <div class="hud-top">
+      <div class="hud-left">
+        <div class="tier-chip"><b id="hud-tier">1</b><span id="hud-tier-name">유체</span></div>
+        <div class="hp-wrap">
+          <div class="hp-bar"><i id="hud-hp"></i><em id="hud-hp2"></em><b class="hp-num"><span id="hud-hpnum">130</span><s>/</s><span id="hud-hpmax">130</span></b></div>
+          <div class="dna-bar"><i id="hud-dna"></i><em id="hud-dnalabel" class="dna-label">DNA 0 / 140</em></div>
+        </div>
+      </div>
+      <div class="hud-right">
+        <div class="pct-box"><b id="hud-pct">0%</b><span id="hud-target">목표 62%</span></div>
+        <div class="time-box"><span id="hud-time">0:00</span></div>
+        <button id="btn-pause" class="icon-btn" aria-label="일시정지">Ⅱ</button>
+      </div>
+    </div>
+    <div id="boss-bar" class="boss-bar hidden">
+      <div class="boss-name"><b id="boss-title">보스</b><span id="boss-hpnum"></span></div>
+      <div class="boss-track"><i id="boss-fill"></i></div>
+    </div>
+    <div id="hint" class="hint hidden"></div>
+    <div id="actives">
+      <button id="btn-breath" class="act breath" aria-label="브레스">
+        <img alt="" src="" data-icon="icon_breath">
+        <span class="actname">브레스</span>
+        <i class="charge"></i>
+        <em class="cd"></em>
+      </button>
+      <button id="btn-stomp" class="act stomp" aria-label="점프 강타">
+        <img alt="" src="" data-icon="icon_stomp">
+        <span class="actname">강타</span>
+        <i class="charge"></i>
+        <em class="cd"></em>
+      </button>
+    </div>
+  </div>
+  <div id="joy" class="hidden"><i></i><b></b></div>
+
+  <!-- TITLE -->
+  <section id="scr-title" class="scr hidden">
+    <div class="title-art"></div>
+    <div class="title-in">
+      <div class="logo">
+        <span class="logo-kr">괴수 상륙</span>
+        <span class="logo-en">KAIJU LANDING</span>
+      </div>
+      <p class="tagline">작은 괴수가 도시를 삼킨다 — 부술수록 몸집이 커진다</p>
+      <div class="title-btns">
+        <button id="btn-resume" class="btn big hidden">이어서 상륙</button>
+        <button id="btn-campaign" class="btn big primary">출격</button>
+        <div class="title-row">
+          <button id="btn-kaiju" class="btn">괴수</button>
+          <button id="btn-lab" class="btn">연구소</button>
+          <button id="btn-codex" class="btn">도감</button>
+        </div>
+        <div class="title-row">
+          <button id="btn-daily" class="btn wide">오늘의 상륙</button>
+          <button id="btn-endless" class="btn wide hidden">무한 메가시티</button>
+        </div>
+      </div>
+      <div class="title-meta">
+        <span id="title-dna">DNA 0</span>
+        <span id="title-ver">v1.0.0</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- KAIJU -->
+  <section id="scr-kaiju" class="scr hidden">
+    <header class="scr-head"><button class="back" data-back>‹</button><h2>괴수 선택</h2><span class="head-dna" id="kaiju-dna">DNA 0</span></header>
+    <div id="kaiju-list" class="kaiju-list"></div>
+  </section>
+
+  <!-- ZONES -->
+  <section id="scr-zones" class="scr hidden">
+    <header class="scr-head"><button class="back" data-back>‹</button><h2>상륙 지점</h2><span class="head-dna" id="zones-dna">DNA 0</span></header>
+    <div id="zone-list" class="zone-list"></div>
+  </section>
+
+  <!-- LAB -->
+  <section id="scr-lab" class="scr hidden">
+    <header class="scr-head"><button class="back" data-back>‹</button><h2>연구소</h2><span class="head-dna" id="lab-dna">DNA 0</span></header>
+    <p class="scr-note">DNA로 영구 변이를 심는다. 변이는 모든 괴수에 적용되고 몸에 그대로 나타난다.</p>
+    <div id="mut-list" class="mut-list"></div>
+  </section>
+
+  <!-- CODEX -->
+  <section id="scr-codex" class="scr hidden">
+    <header class="scr-head"><button class="back" data-back>‹</button><h2>도감</h2><span class="head-dna" id="codex-count">0/33</span></header>
+    <div id="codex-tabs" class="tabs"></div>
+    <div id="codex-list" class="codex-list"></div>
+  </section>
+
+  <!-- RESULT -->
+  <section id="scr-result" class="scr hidden">
+    <div class="result-card">
+      <div id="result-verdict" class="verdict">구역 제압</div>
+      <h2 id="result-zone">해안 항구 마을</h2>
+      <div class="result-stats" id="result-stats"></div>
+      <div class="result-dna"><span>획득 DNA</span><b id="result-dna">0</b></div>
+      <div class="result-btns">
+        <button id="btn-next" class="btn primary big">다음 구역</button>
+        <div class="title-row">
+          <button id="btn-retry" class="btn">다시 상륙</button>
+          <button id="btn-home" class="btn">타이틀</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PAUSE -->
+  <section id="scr-pause" class="scr hidden">
+    <div class="pause-card">
+      <h2>일시정지</h2>
+      <button id="btn-resume2" class="btn primary big">계속</button>
+      <button id="btn-restart" class="btn">처음부터</button>
+      <button id="btn-abandon" class="btn">상륙 포기</button>
+      <button id="btn-sound" class="btn">소리 끄기</button>
+    </div>
+  </section>
+
+  <div id="toasts"></div>
+  <div id="banner" class="hidden"><b id="banner-t">TIER 2</b><span id="banner-s"></span></div>
+  <div id="loading" class="scr"><div class="load-in"><b>괴수 상륙</b><span>도시를 불러오는 중…</span></div></div>
+</div>
+<script>/*JS*/</script>
+</body>
+</html>
