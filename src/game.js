@@ -635,7 +635,7 @@
     // find open road spot
     for (let i = 0; i < 20; i++) {
       const a = -Math.PI / 2 + (Math.random() - 0.5) * 2.2;
-      const d = 150 + Math.random() * 80;
+      const d = 92 + Math.random() * 46;
       const cx = clamp(pl.x + Math.cos(a) * d, 40, g.world.size - 40);
       const cy = clamp(pl.y + Math.sin(a) * d, 40, g.world.size - 40);
       if (!G.query(cx, cy, 14).some((o) => K.KINDS[o.kind])) { bx = cx; by = cy; break; }

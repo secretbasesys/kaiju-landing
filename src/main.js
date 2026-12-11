@@ -124,6 +124,28 @@
       ctx.fillStyle = 'rgba(255,110,40,' + (0.16 + 0.1 * Math.sin(time * 9 + f.x)) + ')';
       ctx.beginPath(); ctx.ellipse(x, y, r, r * 0.6, 0, 0, 7); ctx.fill();
     }
+    // off-screen boss marker
+    if (g.boss && g.boss.state !== 'dead') {
+      const bs = K.Art.sx(g.boss.x), by = K.Art.sy(g.boss.y);
+      const W2 = c.W, H2 = c.H, pad = 30;
+      if (bs < pad || bs > W2 - pad || by < pad || by > H2 - pad) {
+        const cx2 = W2 / 2, cy2 = H2 / 2;
+        const ang = Math.atan2(by - cy2, bs - cx2);
+        const m = Math.min((W2 / 2 - pad) / Math.abs(Math.cos(ang) || 1e-4), (H2 / 2 - pad) / Math.abs(Math.sin(ang) || 1e-4));
+        const mx = cx2 + Math.cos(ang) * m, my = cy2 + Math.sin(ang) * m;
+        ctx.save();
+        ctx.translate(mx, my); ctx.rotate(ang);
+        ctx.fillStyle = 'rgba(255,70,60,0.95)';
+        ctx.strokeStyle = 'rgba(20,10,14,0.9)'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(14, 0); ctx.lineTo(-9, -9); ctx.lineTo(-4, 0); ctx.lineTo(-9, 9); ctx.closePath();
+        ctx.fill(); ctx.stroke();
+        ctx.restore();
+        ctx.fillStyle = 'rgba(255,190,180,0.95)';
+        ctx.font = '700 10px Oswald, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('BOSS', mx, my + 22);
+      }
+    }
     K.Art.drawFlash(ctx, g.flash, g.hurtFx);
     // danger vignette when hp low
     if (g.pl.hp / g.pl.maxHp < 0.3) {
