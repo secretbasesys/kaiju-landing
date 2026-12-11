@@ -528,8 +528,8 @@
     g.translate(sx, sy);
     const walk = Math.sin(pl.walk * 7) * (pl.moving ? 1 : 0.18);
     g.rotate(pl.dir * 0.0 + walk * 0.02 + (pl.tilt || 0));
-    g.scale(pl.dir, 1);
-    g.translate(0, walk * hpx3 * 0.012);
+    g.scale(pl.dir, 1 + walk * 0.012);
+    g.translate(0, walk * hpx3 * 0.016);
     if (im && im.width) {
       g.drawImage(im, -wpx3 / 2, -hpx3, wpx3, hpx3);
     } else {

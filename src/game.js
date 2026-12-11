@@ -835,7 +835,17 @@
         pl.faceX = pl.dir; pl.faceY = 0;
       }
       if (!(pl.aimT > 0)) pl.tilt = clamp(pl.vy / sp, -1, 1) * 0.06;
-      if (Math.random() < dt * 4) K.Audio.sfx('step');
+      pl.stepT = (pl.stepT || 0) + dt * (0.9 + Math.hypot(pl.vx, pl.vy) / Math.max(1, sp) * 1.4);
+      if (pl.stepT > 0.44) {
+        pl.stepT = 0;
+        K.Audio.sfx('step');
+        if (pl.tier >= 2) {
+          G.part(pl.x - pl.dir * pl.r * 0.4, pl.y + pl.r * 0.35, 0.6, {
+            kind: 'dust', size: pl.r * 0.35, life: 0.55, max: 0.55, vx: -pl.vx * 0.25, vy: -pl.vy * 0.25,
+            color: 'rgba(220,212,196,0.42)',
+          });
+        }
+      }
     } else pl.tilt *= 0.9;
 
     pl.x += pl.vx * dt;
