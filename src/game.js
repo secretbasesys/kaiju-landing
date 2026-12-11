@@ -494,8 +494,9 @@
     pl.dir = Math.cos(ang) >= 0 ? 1 : -1;
     pl.tilt = Math.sin(ang) * 0.24 * pl.dir;
     pl.aimT = 0.7;
+    const bx0 = pl.x + Math.cos(ang) * pl.r * 1.15, by0 = pl.y + Math.sin(ang) * pl.r * 1.15;
     K.G.beams.push({
-      x: pl.x, y: pl.y, x2: pl.x + Math.cos(ang) * len, y2: pl.y + Math.sin(ang) * len,
+      x: bx0, y: by0, x2: bx0 + Math.cos(ang) * len, y2: by0 + Math.sin(ang) * len,
       w: br.width * (1 + (pl.tier - 1) * 0.55), t: 1.0, max: 1.0, hpx: tier.m * Art.cam.ppm * 0.82,
       color: { atomic: 'rgba(90,210,255,0.55)', chain: 'rgba(255,225,80,0.55)', fire: 'rgba(255,130,40,0.55)', laser: 'rgba(255,70,120,0.55)' }[br.type],
     });

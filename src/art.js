@@ -700,11 +700,11 @@
     g.save();
     g.globalCompositeOperation = 'lighter';
     g.strokeStyle = b.color || 'rgba(120,220,255,0.55)';
-    g.lineWidth = w * 2.1;
+    g.lineWidth = w * 1.55;
     g.lineCap = 'round';
     g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke();
     g.strokeStyle = 'rgba(255,255,255,0.92)';
-    g.lineWidth = w * 0.62;
+    g.lineWidth = w * 0.45;
     g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke();
     g.restore();
     g.fillStyle = 'rgba(180,240,255,0.5)';
