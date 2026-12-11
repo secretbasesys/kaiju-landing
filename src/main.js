@@ -89,6 +89,7 @@
     K.Art.drawGround(ctx, g.world, g.zone);
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     K.Art.drawTelegraphs(ctx, g.tele, time);
+    for (const b of g.beams) K.Art.drawBeam(ctx, b, time);
 
     const v = K.Art.view();
     const list = [];
@@ -116,7 +117,6 @@
     }
     K.Art.kaijuSprite(ctx, g.pl, time);
     for (const o of g.orbs) K.Art.drawOrb(ctx, o, time);
-    for (const b of g.beams) K.Art.drawBeam(ctx, b, time);
     K.Art.drawParticles(ctx, g.parts);
     // fire zones
     if (g.fireZones) for (const f of g.fireZones) {
