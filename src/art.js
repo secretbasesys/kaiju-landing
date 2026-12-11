@@ -245,13 +245,30 @@
         for (let r = 0; r < rows; r++) {
           const yy = y0 + (span - rowH) * (r / Math.max(1, rows - 1 || 1));
           const litRow = b.lit && (r + (b.id || 0)) % 3 === 0;
-          g.fillStyle = litRow ? 'rgba(255,226,150,0.72)' : 'rgba(26,30,44,0.62)';
+          g.fillStyle = litRow ? 'rgba(255,226,150,0.60)' : 'rgba(26,30,44,0.60)';
           g.fillRect(bx, yy, bw, rowH);
+          g.fillStyle = 'rgba(0,0,0,0.10)';
+          g.fillRect(bx, yy + rowH, bw, Math.max(0.7, rowH * 0.22));
           if (!litRow && rowH > 2.4) {
-            g.fillStyle = 'rgba(150,190,220,0.20)';
-            g.fillRect(bx, yy, bw, rowH * 0.32);
+            g.fillStyle = 'rgba(150,190,220,0.22)';
+            g.fillRect(bx, yy, bw, rowH * 0.30);
           }
         }
+        // vertical mullions / structural bays
+        const bays = Math.max(2, Math.round(b.w / 3.2));
+        g.strokeStyle = 'rgba(0,0,0,0.13)';
+        g.lineWidth = Math.max(1, p * 0.16);
+        g.beginPath();
+        for (let i = 1; i < bays; i++) {
+          const xx = bx + (bw / bays) * i;
+          g.moveTo(xx, y0); g.lineTo(xx, yEnd);
+        }
+        // recessed core strip on taller buildings
+        if (b.h > 20) {
+          g.fillStyle = 'rgba(0,0,0,0.10)';
+          g.fillRect(left + wpx * 0.42, y0, wpx * 0.16, yEnd - y0);
+        }
+        g.stroke();
       }
     }
 

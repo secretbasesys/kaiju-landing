@@ -241,10 +241,10 @@
     UI.show('game');
     K.Audio.init();
     K.Audio.setMood('rampage');
-    UI.banner(title || K.G.zone.name, K.G.mode === 'daily' ? '오늘만의 변형이 적용된다' : '끌어서 걷는다 · 작은 것부터 부순다');
+    UI.banner(title || K.G.zone.name, K.G.mode === 'daily' ? '오늘만의 변형이 적용된다' : '끌어서 걷기 · 작은 것부터 부수기');
     UI.hud(true);
     UI.cache = {};
-    setTimeout(() => { if (K.UI.hint) UI.hint('끌어서 걷는다 · 작은 것부터 부순다'); }, 900);
+    setTimeout(() => { if (K.UI.hint) UI.hint('끌어서 걷기 · 작은 것부터 부수기'); }, 900);
   };
 
   /* ── HUD ───────────────────────────────────────── */
