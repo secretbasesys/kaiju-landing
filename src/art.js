@@ -611,11 +611,11 @@
 
     // glass drum: dark core with a bright reflective edge
     const grd = g.createLinearGradient(cx - rx, 0, cx + rx, 0);
-    grd.addColorStop(0, gl(-128));
-    grd.addColorStop(0.14, gl(-88));
-    grd.addColorStop(0.3, gl(-44));
-    grd.addColorStop(0.44, gl(-96));
-    grd.addColorStop(1, gl(-136));
+    grd.addColorStop(0, gl(-136));
+    grd.addColorStop(0.14, gl(-104));
+    grd.addColorStop(0.3, gl(-74));
+    grd.addColorStop(0.44, gl(-110));
+    grd.addColorStop(1, gl(-142));
     g.fillStyle = grd;
     g.beginPath();
     g.moveTo(cx - rx, topY);
