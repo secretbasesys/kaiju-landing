@@ -34,8 +34,16 @@
     const c = Art.cam;
     c.tx = x; c.ty = y - (c.H * 0.045) / ppm; c.tppm = ppm;
     const k = 1 - Math.exp(-dt * 4.5);
-    c.x += (c.tx - c.x) * k;
-    c.y += (c.ty - c.y) * k;
+    const world = K.G && K.G.world;
+    let tx = c.tx, ty = c.ty;
+    if (world) {
+      const hw = c.W / 2 / c.tppm, hh2 = c.H / 2 / c.tppm;
+      const lo = Math.min(hw, world.size / 2), loy = Math.min(hh2, world.size / 2);
+      tx = Math.min(world.size - lo, Math.max(lo, tx));
+      ty = Math.min(world.size - loy, Math.max(loy, ty));
+    }
+    c.x += (tx - c.x) * k;
+    c.y += (ty - c.y) * k;
     c.ppm += (c.tppm - c.ppm) * (1 - Math.exp(-dt * 2.6));
     if (c.shake > 0) {
       c.shake = Math.max(0, c.shake - dt * 22);
